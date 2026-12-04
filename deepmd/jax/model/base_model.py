@@ -80,7 +80,11 @@ def forward_common_atomic(
                     if charge_spin_ is not None
                     else None,
                 )
-                output = jnp.sum(atomic_ret_[_kk][0], axis=_atom_axis)
+                output = jnp.sum(
+                    atomic_ret_[_kk][0],
+                    axis=_atom_axis,
+                    dtype=self.global_ener_float_precision if _kk == "energy" else None,
+                )
                 # This function is vmapped over frames; strip the leading
                 # singleton frame dimension so the aux tree has the same
                 # batched shape as a direct forward_common_atomic call.
@@ -114,6 +118,10 @@ def forward_common_atomic(
         atom_axis = -(len(shap) + 1)
         if vdef.reducible:
             kk_redu = get_reduce_name(kk)
+            # Accumulate energy in the global energy precision, as in PyTorch.
+            # Keep the atomic outputs in their original fitting precision.
+            if kk == "energy":
+                vv = vv.astype(self.global_ener_float_precision)
             if vdef.intensive:
                 mask = atomic_ret["mask"] if "mask" in atomic_ret else None
                 if mask is not None:

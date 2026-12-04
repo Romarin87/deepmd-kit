@@ -77,6 +77,14 @@ def segment_envelope_gated_softmax(
     Array
         Normalized edge weights with shape (E, F, H). Zero on invalid slots.
     """
+    if array_api_compat.is_jax_array(logits):
+        from deepmd.jax.utils.attention import (
+            segment_envelope_gated_softmax as jax_segment_envelope_gated_softmax,
+        )
+
+        return jax_segment_envelope_gated_softmax(
+            logits, edge_env, dst, n_nodes, z_bias_raw, eps, edge_mask
+        )
     xp = array_api_compat.array_namespace(logits)
     n_edge, n_focus, n_head = logits.shape
     n_channel = n_focus * n_head
