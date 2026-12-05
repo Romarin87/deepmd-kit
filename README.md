@@ -1,3 +1,38 @@
+# DeePMD-kit (HARP JAX Backend Branch)
+
+This branch provides the DeePMD-kit JAX backend implementation used in the manuscript:
+
+> **Exploring Ketohydroperoxide Reactions with a Hessian-Aware Reactive Potential**
+
+It extends upstream [DeePMD-kit](https://github.com/deepmodeling/deepmd-kit) (base commit `d67e75bbc`) with distributed JAX training, padding-mask-aware energy/force/Hessian supervision, and blockwise Cartesian Hessian StableHLO export and inference. Trained checkpoints (`HARP` and `HARP-EF`), export and evaluation scripts, and KHP reaction-pathway configurations are available in the companion [HARP repository](https://github.com/Romarin87/HARP) (release [v1.0.0](https://github.com/Romarin87/HARP/releases/tag/v1.0.0)); the HORM dataset is hosted on [Zenodo (DOI: 10.5281/zenodo.17217897)](https://doi.org/10.5281/zenodo.17217897).
+
+## Key Additions in This Branch
+
+| Component | Module | Description |
+| --- | --- | --- |
+| Distributed JAX training | [`deepmd/jax/train/trainer.py`](deepmd/jax/train/trainer.py) | Two-dimensional JAX device-mesh (`data` × `natoms`) training supporting energy, force, and full Cartesian Hessian derivatives |
+| Masked E/F/H loss | [`deepmd/dpmodel/loss/ener.py`](deepmd/dpmodel/loss/ener.py) | Padding-mask-aware energy, force, and Cartesian Hessian losses and metrics for variable-size molecular batches |
+| Autodiff forces & Hessians | [`deepmd/jax/model/base_model.py`](deepmd/jax/model/base_model.py) | Exact conservative forces and Cartesian Hessians derived from the scalar model energy via JAX automatic differentiation |
+| Blockwise Hessian export | [`deepmd/jax/utils/serialization.py`](deepmd/jax/utils/serialization.py) | Polymorphic StableHLO export for E/F and E/F/H inference with row-block Hessian evaluation controlled by `DP_JAX_HESSIAN_CHUNK_SIZE` (set to `8` in HARP) |
+| JAX inference & ASE interface | [`deepmd/jax/infer/deep_eval.py`](deepmd/jax/infer/deep_eval.py), [`deepmd/jax/calculator.py`](deepmd/jax/calculator.py) | E/F and E/F/H model evaluation and ASE calculator support |
+| CLI & fine-tuning utilities | [`deepmd/jax/entrypoints/train.py`](deepmd/jax/entrypoints/train.py), [`deepmd/jax/entrypoints/freeze.py`](deepmd/jax/entrypoints/freeze.py), [`deepmd/jax/utils/finetune.py`](deepmd/jax/utils/finetune.py) | JAX training, model freezing/export, and pretrained checkpoint fine-tuning (e.g., `DPA3-Omol-Large`) |
+| Unit tests | [`source/tests/jax/`](source/tests/jax/), [`source/tests/common/`](source/tests/common/) | Regression tests for JAX fine-tuning, multitask handling, and padding-masked loss and evaluation |
+
+## Installation for Reproducing HARP
+
+Use Python 3.12 with `jax==0.8.1` (or `jax[cuda12]==0.8.1` on NVIDIA GPUs). From a local checkout of this branch:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+DP_ENABLE_TENSORFLOW=0 DP_ENABLE_PYTORCH=0 python -m pip install -e ".[jax]"
+```
+
+The manuscript benchmarks and exported HARP StableHLO artifacts correspond to code revision `22e053d6c7456976ceb9ef24b8c487c8ee82196d` (the code state of this branch). See the [HARP repository](https://github.com/Romarin87/HARP) for checkpoint download, E/F and E/F/H model export (`--hessian --chunk-size 8`), and pathway-search instructions.
+
+______________________________________________________________________
+
 [<picture><source media="(prefers-color-scheme: dark)" srcset="./doc/_static/logo-dark.svg"><source media="(prefers-color-scheme: light)" srcset="./doc/_static/logo.svg"><img alt="DeePMD-kit logo" src="./doc/_static/logo.svg"></picture>](./doc/logo.md)
 
 ______________________________________________________________________
